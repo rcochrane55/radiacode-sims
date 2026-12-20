@@ -55,6 +55,9 @@ set(marinelli_SCRIPTS
   RC103_mineral.mac
   run_RC103_marinelli.mac
   marinelli_volume.stl
+  RC110_customMarinelli.mac
+  run_RC110_customMarinelli.mac
+  optical_response_map_RC110.csv
   )
 
 foreach(_script ${marinelli_SCRIPTS})

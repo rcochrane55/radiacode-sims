@@ -43,7 +43,8 @@ class DetectorConstructionMessenger;
 enum class SourceGeometry
 {
   Marinelli,
-  Disk
+  Disk,
+  CustomMarinelli
 };
 
 /// Detector construction class to define materials and geometry.
@@ -74,6 +75,16 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     // source config setters
     void SetMarinelliMeshFile(const G4String& filename);
     void SetMarinelliPosition(const G4ThreeVector& position);
+
+    // custom marinelli source config setters
+    void SetCustomMarinelliOuterDiameter(G4double diameter);
+    void SetCustomMarinelliOuterHeight(G4double height);
+
+    void SetCustomMarinelliInnerDiameter(G4double diameter);
+    void SetCustomMarinelliInnerHeight(G4double height);
+    
+    void SetCustomMarinelliPosition(const G4ThreeVector& position);
+    void SetCustomMarinelliRotation(const G4ThreeVector& rotation);
     
     void SetDiskDiameter(G4double diameter);
     void SetDiskThickness(G4double thickness);
@@ -111,6 +122,17 @@ class DetectorConstruction : public G4VUserDetectorConstruction
 
       G4ThreeVector diskPosition;
       G4ThreeVector diskRotation;
+
+      //custom marinelli
+      G4double customMarinelliOuterDiameter = 0.0;
+      G4double customMarinelliOuterHeight = 0.0;
+
+      G4double customMarinelliInnerDiameter = 0.0;
+      G4double customMarinelliInnerHeight = 0.0;
+
+      G4ThreeVector customMarinelliPosition;
+      G4ThreeVector customMarinelliRotation;
+
     };
 
     //material construction
@@ -133,6 +155,11 @@ class DetectorConstruction : public G4VUserDetectorConstruction
       );
 
     void ConstructDiskSource(
+        G4LogicalVolume* logicWorld,
+        G4bool checkOverlaps
+      );
+
+    void ConstructCustomMarinelliSource(
         G4LogicalVolume* logicWorld,
         G4bool checkOverlaps
       );

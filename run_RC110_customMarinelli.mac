@@ -1,0 +1,22 @@
+/control/verbose 2
+/run/verbose 1
+
+/control/execute RC110_customMarinelli.mac
+
+/run/numberOfThreads 16
+/run/initialize
+
+/gps/particle gamma
+/gps/energy 1460.822 keV
+/gps/ang/type iso
+
+/gps/pos/type Volume
+/gps/pos/shape Sphere
+/gps/pos/radius 70 mm
+#/gps/pos/halfz 42 mm
+/gps/pos/centre 0 -9.5 16.70 mm
+/gps/pos/confine marinelli
+
+/analysis/setFileName rootOutput.root
+
+/run/beamOn 10000

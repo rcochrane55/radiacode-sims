@@ -81,6 +81,10 @@ DetectorConstruction::DetectorConstruction()
   fSourceConfig.diskPosition = G4ThreeVector(0, -5.0*cm, 0*cm);
   fSourceConfig.diskRotation = G4ThreeVector(90*deg, 0*deg, 0*deg);
 
+  //default custom marinelli placement
+  fSourceConfig.customMarinelliPosition = G4ThreeVector(0, 0, 0);
+  fSourceConfig.customMarinelliRotation = G4ThreeVector(0, 0, 0);
+
   //create messenger after initializing default values
   fMessenger = new DetectorConstructionMessenger(this);
 }
@@ -220,6 +224,72 @@ void DetectorConstruction::SetDiskPosition(const G4ThreeVector& position)
 void DetectorConstruction::SetDiskRotation(const G4ThreeVector& rotation)
 {
   fSourceConfig.diskRotation = rotation;
+}
+
+void DetectorConstruction::SetCustomMarinelliOuterDiameter(G4double diameter)
+{
+  if (diameter <= 0)
+  {
+    G4Exception("DetectorConstruction::SetCustomMarinelliOuterDiameter",
+                "InvalidCustomMarinelliOuterDiameter",
+                FatalException,
+                "Custom Marinelli outer diameter must be a positive value."
+              );
+              return;
+  }
+  fSourceConfig.customMarinelliOuterDiameter = diameter;
+}
+
+void DetectorConstruction::SetCustomMarinelliOuterHeight(G4double height)
+{
+  if (height <= 0)
+  {
+    G4Exception("DetectorConstruction::SetCustomMarinelliOuterHeight",
+                "InvalidCustomMarinelliOuterHeight",
+                FatalException,
+                "Custom Marinelli outer height must be a positive value."
+              );
+              return;
+  }
+  fSourceConfig.customMarinelliOuterHeight = height;
+}
+
+void DetectorConstruction::SetCustomMarinelliInnerDiameter(G4double diameter)
+{
+  if (diameter <= 0)
+  {
+    G4Exception("DetectorConstruction::SetCustomMarinelliInnerDiameter",
+                "InvalidCustomMarinelliInnerDiameter",
+                FatalException,
+                "Custom Marinelli inner diameter must be a positive value."
+              );
+              return;
+  }
+  fSourceConfig.customMarinelliInnerDiameter = diameter;
+}
+
+void DetectorConstruction::SetCustomMarinelliInnerHeight(G4double height)
+{
+  if (height <= 0)
+  {
+    G4Exception("DetectorConstruction::SetCustomMarinelliInnerHeight",
+                "InvalidCustomMarinelliInnerHeight",
+                FatalException,
+                "Custom Marinelli inner height must be a positive value."
+              );
+              return;
+  }
+  fSourceConfig.customMarinelliInnerHeight = height;
+}
+
+void DetectorConstruction::SetCustomMarinelliPosition(const G4ThreeVector& position)
+{
+  fSourceConfig.customMarinelliPosition = position;
+}
+
+void DetectorConstruction::SetCustomMarinelliRotation(const G4ThreeVector& rotation)
+{
+  fSourceConfig.customMarinelliRotation = rotation;
 }
 
 void DetectorConstruction::DefineMaterials()
@@ -401,6 +471,19 @@ void DetectorConstruction::ConstructSource(
     {
         ConstructDiskSource(logicWorld, checkOverlaps);
     }
+    else if (fSourceConfig.geometry == SourceGeometry::CustomMarinelli)
+    {
+        ConstructCustomMarinelliSource(logicWorld, checkOverlaps);
+    }
+    else
+    {
+        G4Exception("DetectorConstruction::ConstructSource",
+                    "InvalidSourceGeometry",
+                    FatalException,
+                    "Invalid source geometry type."
+                  );
+                  return;
+    }
 }
 
 void DetectorConstruction::ConstructMarinelliSource(
@@ -441,6 +524,138 @@ void DetectorConstruction::ConstructMarinelliSource(
 
     G4cout << "Marinelli physical volume placed." << G4endl;
 }
+
+void DetectorConstruction::ConstructCustomMarinelliSource(
+    G4LogicalVolume* logicWorld,
+    G4bool checkOverlaps
+)
+{
+    // read geometry config
+    G4double outerDiameter = fSourceConfig.customMarinelliOuterDiameter;
+    G4double outerHeight = fSourceConfig.customMarinelliOuterHeight;
+
+    G4double innerDiameter = fSourceConfig.customMarinelliInnerDiameter;
+    G4double innerHeight = fSourceConfig.customMarinelliInnerHeight;
+
+    G4ThreeVector position = fSourceConfig.customMarinelliPosition;
+    G4ThreeVector rotation = fSourceConfig.customMarinelliRotation;
+
+    if (outerDiameter <= 0 || outerHeight <= 0 || innerDiameter <= 0 || innerHeight <= 0)
+    {
+        G4Exception("DetectorConstruction::ConstructCustomMarinelliSource",
+                    "InvalidCustomMarinelliDimensions",
+                    FatalException,
+                    "Custom Marinelli dimensions must be positive values."
+                  );
+                  return;
+    }
+    if (innerDiameter >= outerDiameter || innerHeight >= outerHeight)
+    {
+        G4Exception("DetectorConstruction::ConstructCustomMarinelliSource",
+                    "InvalidCustomMarinelliDimensions",
+                    FatalException,
+                    "Inner dimensions must be smaller than outer dimensions."
+                  );
+                  return;
+    }
+    // source material
+    G4Material* material = G4Material::GetMaterial("KCl");
+
+    //outer cylinder 
+    auto outerCylinder = new G4Tubs(
+        "CustomMarinelliOuter",
+        0.0,
+        outerDiameter / 2.0,
+        outerHeight / 2.0,
+        0.0 * deg,
+        360.0 * deg
+    );
+
+    // extend cutter slightly beyond opening
+    const G4double epsilon = 0.1 * mm;
+
+    //inner subtraction cylinder
+    auto innerCylinder = new G4Tubs(
+        "CustomMarinelliInner",
+        0.0,
+        innerDiameter / 2.0,
+        (innerHeight + epsilon) / 2.0,
+        0.0,
+        360.0 * deg
+    );
+
+    G4double zOffset = (outerHeight - innerHeight + epsilon) / 2.0;
+
+    G4ThreeVector innerPosition(0, 0, zOffset);
+
+    //construct subtraction solid
+    auto marinelliSolid = new G4SubtractionSolid(
+        "CustomMarinelli",
+        outerCylinder,
+        innerCylinder,
+        nullptr,
+        innerPosition
+    );
+
+    //make LV
+    auto marinelliLV = new G4LogicalVolume(
+        marinelliSolid,
+        material,
+        "CustomMarinelliLV"
+    );
+
+    // make rotation matrix
+    auto rotationMatrix = new G4RotationMatrix();
+    rotationMatrix->rotateX(rotation.x());
+    rotationMatrix->rotateY(rotation.y());
+    rotationMatrix->rotateZ(rotation.z());
+
+    // place PV
+    new G4PVPlacement(
+        rotationMatrix,
+        position,
+        marinelliLV,
+        "marinelli",
+        logicWorld,
+        false,
+        0,
+        checkOverlaps
+    );
+
+    // Print geometry information
+    G4cout << G4endl;
+    G4cout << "Custom Marinelli geometry constructed"
+           << G4endl;
+
+    G4cout << "Outer diameter: "
+           << outerDiameter / mm << " mm" << G4endl;
+
+    G4cout << "Outer height: "
+           << outerHeight / mm << " mm" << G4endl;
+
+    G4cout << "Inner diameter: "
+           << innerDiameter / mm << " mm" << G4endl;
+
+    G4cout << "Inner height: "
+           << innerHeight / mm << " mm" << G4endl;
+
+    G4cout << "Annular thickness: "
+           << (outerDiameter - innerDiameter) / (2. * mm)
+           << " mm" << G4endl;
+
+    G4cout << "Base thickness: "
+           << (outerHeight - innerHeight) / mm
+           << " mm" << G4endl;
+
+    G4cout << "Source position: "
+           << position / mm << " mm" << G4endl;
+
+    G4cout << "Source rotation: "
+           << rotation / deg << " deg" << G4endl;
+
+    G4cout << G4endl;
+}
+
 
 void DetectorConstruction::ConstructDiskSource(
     G4LogicalVolume* logicWorld,

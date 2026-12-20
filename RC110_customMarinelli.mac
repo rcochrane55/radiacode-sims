@@ -1,0 +1,24 @@
+#source geometry
+
+/geometry/source/type CustomMarinelli
+
+/geometry/source/customMarinelli/outerDiameter 110 mm
+/geometry/source/customMarinelli/outerHeight 84 mm
+
+/geometry/source/customMarinelli/innerDiameter 81 mm
+/geometry/source/customMarinelli/innerHeight 68 mm
+
+/geometry/source/customMarinelli/position 0 -9.5 16.70 mm
+/geometry/source/customMarinelli//rotation 39 0 0 deg
+
+#RC110 detector geometry
+
+/geometry/detector/crystal/dimensions 14 14 14 mm
+/geometry/detector/crystal/position 0 0 0 mm
+
+/geometry/detector/sipm/side 6 mm
+/geometry/detector/sipm/thickness 0.4 mm
+
+/geometry/detector/reflector/thickness 0.4 mm
+/geometry/detector/cladding/thickness 1.6 mm
+

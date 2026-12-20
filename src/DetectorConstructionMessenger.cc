@@ -42,6 +42,10 @@ DetectorConstructionMessenger::DetectorConstructionMessenger(DetectorConstructio
     fDiskDir = new G4UIdirectory("/geometry/source/disk/");
     fDiskDir->SetGuidance("Disk source geometry configuration.");
 
+    fCustomMarinelliDir = new G4UIdirectory("/geometry/source/customMarinelli/");
+    fCustomMarinelliDir->SetGuidance("Custom Marinelli source geometry configuration.");
+
+
     // crystal commands
     fCrystalDimensionsCmd = new G4UIcmdWith3VectorAndUnit("/geometry/detector/crystal/dimensions", this);
 
@@ -91,9 +95,9 @@ DetectorConstructionMessenger::DetectorConstructionMessenger(DetectorConstructio
 
     //source type command
     fSourceTypeCmd = new G4UIcmdWithAString("/geometry/source/type", this);
-    fSourceTypeCmd->SetGuidance("Set source type: 'marinelli' or 'disk'.");
+    fSourceTypeCmd->SetGuidance("Set source type: 'Marinelli' or 'Disk' or 'CustomMarinelli'.");
     fSourceTypeCmd->SetParameterName("type", false);
-    fSourceTypeCmd->SetCandidates("Marinelli Disk");
+    fSourceTypeCmd->SetCandidates("Marinelli Disk CustomMarinelli");
     fSourceTypeCmd->AvailableForStates(G4State_PreInit);
 
     //marinelli commands
@@ -132,6 +136,54 @@ DetectorConstructionMessenger::DetectorConstructionMessenger(DetectorConstructio
     fDiskRotationCmd->SetParameterName("x", "y", "z", false);
     fDiskRotationCmd->SetDefaultUnit("deg");
     fDiskRotationCmd->AvailableForStates(G4State_PreInit);
+
+    //custom marinelli dimension commands
+    auto makeLengthCommand = [this](const char* path, const char* guidance)
+    {
+        auto cmd = new G4UIcmdWithADoubleAndUnit(path, this);
+        cmd->SetGuidance(guidance);
+        cmd->SetParameterName("length", false);
+        cmd->SetDefaultUnit("mm");
+        cmd->SetRange("length>0.");
+        cmd->AvailableForStates(G4State_PreInit);
+        return cmd;
+    };
+
+    fCustomMarinelliOuterDiameterCmd = makeLengthCommand(
+        "/geometry/source/customMarinelli/outerDiameter",
+        "Set custom Marinelli source outer diameter."
+    );
+    fCustomMarinelliOuterHeightCmd = makeLengthCommand(
+        "/geometry/source/customMarinelli/outerHeight",
+        "Set custom Marinelli source outer height."
+    );
+    fCustomMarinelliInnerDiameterCmd = makeLengthCommand(
+        "/geometry/source/customMarinelli/innerDiameter",
+        "Set custom Marinelli source inner diameter."
+    );
+    fCustomMarinelliInnerHeightCmd = makeLengthCommand(
+        "/geometry/source/customMarinelli/innerHeight",
+        "Set custom Marinelli source inner height."
+    );
+
+    //custom marinelli position/rotation commands
+    fCustomMarinelliPositionCmd = new G4UIcmdWith3VectorAndUnit(
+        "/geometry/source/customMarinelli/position",
+        this
+    );
+    fCustomMarinelliPositionCmd->SetGuidance("Set custom Marinelli source position.");
+    fCustomMarinelliPositionCmd->SetParameterName("x", "y", "z", false);
+    fCustomMarinelliPositionCmd->SetDefaultUnit("mm");
+    fCustomMarinelliPositionCmd->AvailableForStates(G4State_PreInit);
+
+    fCustomMarinelliRotationCmd = new G4UIcmdWith3VectorAndUnit(
+        "/geometry/source/customMarinelli/rotation",
+        this
+    );
+    fCustomMarinelliRotationCmd->SetGuidance("Set custom Marinelli source rotation (Euler angles in degrees).");
+    fCustomMarinelliRotationCmd->SetParameterName("x", "y", "z", false);
+    fCustomMarinelliRotationCmd->SetDefaultUnit("deg");
+    fCustomMarinelliRotationCmd->AvailableForStates(G4State_PreInit);
   }
 
   DetectorConstructionMessenger::~DetectorConstructionMessenger()
@@ -156,6 +208,14 @@ DetectorConstructionMessenger::DetectorConstructionMessenger(DetectorConstructio
     delete fDiskPositionCmd;
     delete fDiskRotationCmd;
 
+    delete fCustomMarinelliOuterDiameterCmd;
+    delete fCustomMarinelliOuterHeightCmd;
+
+    delete fCustomMarinelliInnerDiameterCmd;
+    delete fCustomMarinelliInnerHeightCmd;
+
+    delete fCustomMarinelliPositionCmd;
+    delete fCustomMarinelliRotationCmd;
 
     // Directories
     delete fCrystalDir;
@@ -166,6 +226,7 @@ DetectorConstructionMessenger::DetectorConstructionMessenger(DetectorConstructio
 
     delete fMarinelliDir;
     delete fDiskDir;
+    delete fCustomMarinelliDir;
     delete fSourceDir;
 
     delete fGeometryDir;
@@ -236,6 +297,10 @@ void DetectorConstructionMessenger::SetNewValue(
         {
             fDetector->SetSourceType(SourceGeometry::Disk);
         }
+        else if (newValue == "CustomMarinelli")
+        {
+            fDetector->SetSourceType(SourceGeometry::CustomMarinelli);
+        }
     }
 
     else if (command == fMarinelliMeshFileCmd)
@@ -275,6 +340,48 @@ void DetectorConstructionMessenger::SetNewValue(
     {
         fDetector->SetDiskRotation(
             fDiskRotationCmd->GetNew3VectorValue(newValue)
+        );
+    }
+
+    else if (command == fCustomMarinelliOuterDiameterCmd)
+    {
+        fDetector->SetCustomMarinelliOuterDiameter(
+            fCustomMarinelliOuterDiameterCmd->GetNewDoubleValue(newValue)
+        );
+    }
+
+    else if (command == fCustomMarinelliOuterHeightCmd)
+    {
+        fDetector->SetCustomMarinelliOuterHeight(
+            fCustomMarinelliOuterHeightCmd->GetNewDoubleValue(newValue)
+        );
+    }
+
+    else if (command == fCustomMarinelliInnerDiameterCmd)
+    {
+        fDetector->SetCustomMarinelliInnerDiameter(
+            fCustomMarinelliInnerDiameterCmd->GetNewDoubleValue(newValue)
+        );
+    }
+
+    else if (command == fCustomMarinelliInnerHeightCmd)
+    {
+        fDetector->SetCustomMarinelliInnerHeight(
+            fCustomMarinelliInnerHeightCmd->GetNewDoubleValue(newValue)
+        );
+    }
+
+    else if (command == fCustomMarinelliPositionCmd)
+    {
+        fDetector->SetCustomMarinelliPosition(
+            fCustomMarinelliPositionCmd->GetNew3VectorValue(newValue)
+        );
+    }
+
+    else if (command == fCustomMarinelliRotationCmd)
+    {
+        fDetector->SetCustomMarinelliRotation(
+            fCustomMarinelliRotationCmd->GetNew3VectorValue(newValue)
         );
     }
 }
