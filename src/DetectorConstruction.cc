@@ -70,7 +70,7 @@ DetectorConstruction::DetectorConstruction()
   //default source config is 200ml radiacode marinelli beaker imported using CADMesh
   fSourceConfig.geometry = SourceGeometry::Marinelli;
 
-  fSourceConfig.marinelliMeshFile = "D:/Geant4/radiacode-sims/marinelli_volume.stl";
+  fSourceConfig.marinelliMeshFile = "../radiacode-sims/marinelli_volume.stl";
 
   fSourceConfig.marinelliPosition = G4ThreeVector(0, 0, 0);
 
