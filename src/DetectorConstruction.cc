@@ -46,6 +46,8 @@
 #include "G4MaterialPropertiesTable.hh"
 #include "G4PhysicalConstants.hh"
 #include "G4LogicalBorderSurface.hh"
+#include "DetectorConstructionMessenger.hh"
+#include "G4Exception.hh"
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -54,12 +56,126 @@
 
 DetectorConstruction::DetectorConstruction()
 : G4VUserDetectorConstruction(),
-  fScoringVolume(0)
-{ }
+  fScoringVolume(nullptr),
+  fMessenger(nullptr)
+{ 
+  // default crystal dimensions + position
+  fDetectorConfig.scintWidth = 1.0*cm;
+  fDetectorConfig.scintHeight = 1.0*cm;
+  fDetectorConfig.scintLength = 1.0*cm;
+  fDetectorConfig.scintPosition = G4ThreeVector(0, 0, 0);
+
+  // default SiPM geometry
+  fDetectorConfig.SiPMSide = 0.6*cm;
+  fDetectorConfig.SiPMThickness = 0.03*cm;
+  fDetectorConfig.SiPMPackageSide = 7.0 * mm;
+  fDetectorConfig.SiPMFaceOffset = 0.5 * mm;
+
+  // reflector defaults
+  fDetectorConfig.reflectorThickness = 0.04*cm;
+
+  fMessenger = new DetectorConstructionMessenger(this);
+}
 
 DetectorConstruction::~DetectorConstruction()
-{ }
+{ 
+  delete fMessenger;
+}
 
+void DetectorConstruction::SetCrystalDimensions(
+    const G4ThreeVector& dimensions)
+{
+    if (dimensions.x() <= 0 ||
+        dimensions.y() <= 0 ||
+        dimensions.z() <= 0)
+    {
+        G4Exception(
+            "DetectorConstruction::SetCrystalDimensions",
+            "InvalidCrystalDimensions",
+            FatalException,
+            "All crystal dimensions must be positive."
+        );
+        return;
+    }
+
+    fDetectorConfig.scintWidth = dimensions.x();
+    fDetectorConfig.scintHeight = dimensions.y();
+    fDetectorConfig.scintLength = dimensions.z();
+}
+
+void DetectorConstruction::SetCrystalPosition(
+    const G4ThreeVector& position)
+{
+    fDetectorConfig.scintPosition = position;
+}
+
+void DetectorConstruction::SetSiPMSide(G4double side)
+{
+    if (side <= 0)
+    {
+        G4Exception(
+            "DetectorConstruction::SetSiPMSide",
+            "InvalidSiPMSide",
+            FatalException,
+            "SiPM side length must be positive."
+        );
+        return;
+    }
+
+    fDetectorConfig.SiPMSide = side;
+}
+
+void DetectorConstruction::SetSiPMThickness(G4double thickness)
+{
+    if (thickness <= 0)
+    {
+        G4Exception(
+            "DetectorConstruction::SetSiPMThickness",
+            "InvalidSiPMThickness",
+            FatalException,
+            "SiPM thickness must be positive."
+        );
+        return;
+    }
+
+    fDetectorConfig.SiPMThickness = thickness;
+}
+
+void DetectorConstruction::SetSiPMPackageSide(G4double side)
+{
+    if (side <= 0)
+    {
+        G4Exception(
+            "DetectorConstruction::SetSiPMPackageSide",
+            "InvalidSiPMPackageSide",
+            FatalException,
+            "SiPM package side length must be positive."
+        );
+        return;
+    }
+    fDetectorConfig.SiPMPackageSide = side;
+}
+
+void DetectorConstruction::SetSiPMFaceOffset(G4double offset)
+{
+    fDetectorConfig.SiPMFaceOffset = offset;
+}
+
+void DetectorConstruction::SetReflectorThickness(G4double thickness)
+{
+    if (thickness <= 0)
+    {
+        G4Exception(
+            "DetectorConstruction::SetReflectorThickness",
+            "InvalidReflectorThickness",
+            FatalException,
+            "Reflector thickness must be positive."
+        );
+        return;
+    }
+
+    fDetectorConfig.reflectorThickness = thickness;
+}
 
 G4VPhysicalVolume* DetectorConstruction::Construct()
 {  
@@ -70,6 +186,19 @@ G4VPhysicalVolume* DetectorConstruction::Construct()
   // Option to switch on/off checking of volumes overlaps
   //
   G4bool checkOverlaps = true;
+
+  //read detector geometry config
+  G4double scintWidth = fDetectorConfig.scintWidth;
+  G4double scintHeight = fDetectorConfig.scintHeight;
+  G4double scintLength = fDetectorConfig.scintLength;
+  G4ThreeVector scintPos = fDetectorConfig.scintPosition;
+
+  G4double siPMSide = fDetectorConfig.SiPMSide;
+  G4double siPMThickness = fDetectorConfig.SiPMThickness;
+  G4double siPMPackageSide = fDetectorConfig.SiPMPackageSide;
+  G4double siPMFaceOffset = fDetectorConfig.SiPMFaceOffset;
+
+  G4double reflectorThickness = fDetectorConfig.reflectorThickness;
 
   // World
   G4double world_sizeXY = 30*cm;
@@ -102,12 +231,6 @@ G4ThreeVector marinelliPos = G4ThreeVector(0*cm, 0*cm, 0*cm);
 
 // CsI scint assembly
 
-  G4cout << "Defining scint dimensions" << G4endl;
-  G4double scintLength = 1.*cm ;
-  G4double scintWidth = 1.*cm ;
-  G4double scintHeight = 1.*cm ;
-  G4cout << "scint dimensions defined" << G4endl;
-
   G4cout << "defining TiO2" << G4endl;
   G4Element* Ti = nist->FindOrBuildElement("Ti");
   G4Element* O = nist->FindOrBuildElement("O");
@@ -116,13 +239,6 @@ G4ThreeVector marinelliPos = G4ThreeVector(0*cm, 0*cm, 0*cm);
 
   TiO2->AddElement(Ti, 1);
   TiO2->AddElement(O, 2);
-
-  G4double crystalSize = 1.0*cm;
-  G4double siPMPackageSide = 0.7 * cm;
-  G4double siPMSide = 0.6*cm;
-  G4double siPMThickness = 0.03*cm;
-  G4double reflectorThickness = 0.04*cm;
-  G4double claddingThickness = 0.16*cm;
 
 // ============================================================
 // Optical grease - approximate EJ-550
@@ -201,11 +317,11 @@ G4cout << "Defining grease dimensions" << G4endl;
 
 // define position and solids for reflector
   G4cout << "defining reflector solids" << G4endl;
-  auto sideReflectorSolid1 = new G4Box("SideReflector1", reflectorThickness/2, crystalSize/2, crystalSize/2);
-  auto sideReflectorSolid2 = new G4Box("SideReflector2", reflectorThickness/2, crystalSize/2, crystalSize/2);
-  auto sideReflectorSolid3 = new G4Box("SideReflector3", crystalSize/2,reflectorThickness/2, crystalSize/2);
-  auto topReflectorSolid = new G4Box("TopReflector", crystalSize/2,crystalSize/2, reflectorThickness/2);
-  auto bottomReflectorSolid = new G4Box("BottomReflector", crystalSize/2, crystalSize/2, reflectorThickness/2);
+  auto sideReflectorSolid1 = new G4Box("SideReflector1", reflectorThickness/2, scintHeight/2, scintLength/2);
+  auto sideReflectorSolid2 = new G4Box("SideReflector2", reflectorThickness/2, scintHeight/2, scintLength/2);
+  auto sideReflectorSolid3 = new G4Box("SideReflector3", scintWidth/2,reflectorThickness/2, scintLength/2);
+  auto topReflectorSolid = new G4Box("TopReflector", scintWidth/2,scintHeight/2, reflectorThickness/2);
+  auto bottomReflectorSolid = new G4Box("BottomReflector", scintWidth/2, scintHeight/2, reflectorThickness/2);
   G4cout << "reflector solids defined" << G4endl;
 
   G4cout << "creating reflector LVs" << G4endl;
@@ -288,9 +404,9 @@ G4cout << "Defining grease dimensions" << G4endl;
   G4cout << "defining ESR film solid and LV" << G4endl;
   G4double esrThickness = 0.065 * mm;
 
-  auto ESRFull = new G4Box("ESRFull", 5.0 * mm, esrThickness/2.0, 5.0 * mm);
-  auto SiPMCutout = new G4Box("SiPMCutout", 3.5 * mm, esrThickness, 3.5 * mm);
-  G4ThreeVector cutoutOffset(0.0 * mm, 0.0 * mm, 0.5 * mm);
+  auto ESRFull = new G4Box("ESRFull", scintWidth/2.0, esrThickness/2.0, scintLength/2.0);
+  auto SiPMCutout = new G4Box("SiPMCutout", siPMPackageSide/2.0, esrThickness, siPMPackageSide/2.0);
+  G4ThreeVector cutoutOffset(0.0 * mm, 0.0 * mm, siPMFaceOffset);
   auto ESRSolid = new G4SubtractionSolid("ESRSolid", ESRFull, SiPMCutout, nullptr, cutoutOffset);
   auto ESRLV = new G4LogicalVolume(ESRSolid, ESRMaterial, "ESRLV");
 
@@ -301,9 +417,9 @@ G4double windowThickness = 0.3 * mm;
 //define window solid
 auto windowSolid = new G4Box(
     "SiPMWindow",
-    3.5 * mm,
+    siPMPackageSide/2.0,
     windowThickness / 2.0,
-    3.5 * mm
+    siPMPackageSide/2.0
 );
 
 //define window material
@@ -549,7 +665,7 @@ for (const auto& point : absorptionData)
   scintMat->SetMaterialPropertiesTable(CsI_MPT);
   G4cout << "Scint material and properties defined" << G4endl;
 
-  G4ThreeVector scintPos = G4ThreeVector(0, 0, 0*cm);
+  //G4ThreeVector scintPos = G4ThreeVector(0, 0, 0*cm);
 
   G4Box * scintSolid = new G4Box(
       "scint",
@@ -593,21 +709,25 @@ for (const auto& point : absorptionData)
                     checkOverlaps);          //overlaps checking
   G4cout << "scint PV placed" << G4endl;
    
-  G4double offset = crystalSize/2 + reflectorThickness/2;
-  G4double greaseOffset = crystalSize/2 + greaseHeight/2;
-  G4double SiPMoffset = crystalSize/2 + greaseHeight + windowThickness + siPMThickness/2;
-  G4double ESROffset = crystalSize/2 + esrThickness/2;
-  G4double windowOffset = crystalSize/2 + greaseHeight + windowThickness/2;
+  // G4double offset = crystalSize/2 + reflectorThickness/2;
+  G4double xOffset = scintWidth/2.0 + reflectorThickness/2.0;
+  G4double yOffset = scintHeight/2.0 + reflectorThickness/2.0;
+  G4double zOffset = scintLength/2.0 + reflectorThickness/2.0;
+
+  G4double greaseOffset = scintHeight/2 + greaseHeight/2;
+  G4double SiPMoffset = scintHeight/2 + greaseHeight + windowThickness + siPMThickness/2;
+  G4double ESROffset = scintHeight/2 + esrThickness/2;
+  G4double windowOffset = scintHeight/2 + greaseHeight + windowThickness/2;
   G4cout << "placing reflector and SiPM PVs" << G4endl;
-  auto sideReflectorPV1 = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(-offset, 0, 0), SideReflectorLV1, "SideReflector1", logicWorld, false, 0, checkOverlaps);
-  auto sideReflectorPV2 = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(offset, 0, 0), SideReflectorLV2, "SideReflector2", logicWorld, false, 0, checkOverlaps);
-  auto sideReflectorPV3 = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, -offset, 0), SideReflectorLV3, "SideReflector3", logicWorld, false, 0, checkOverlaps);
-  auto topReflectorPV = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, 0, offset), TopReflectorLV, "TopReflector", logicWorld, false, 0, checkOverlaps);
-  auto bottomReflectorPV = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, 0, -offset), BottomReflectorLV, "BottomReflector", logicWorld, false, 0, checkOverlaps);
-  auto siPMPV = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, SiPMoffset, 0.5 * mm), SiPMLV, "SiPM", logicWorld, false, 0, checkOverlaps);
-  auto opticalGreasePV = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, greaseOffset, 0.5 * mm), opticalGreaseLV, "OpticalGrease", logicWorld, false, 0, checkOverlaps);
+  auto sideReflectorPV1 = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(-xOffset, 0, 0), SideReflectorLV1, "SideReflector1", logicWorld, false, 0, checkOverlaps);
+  auto sideReflectorPV2 = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(xOffset, 0, 0), SideReflectorLV2, "SideReflector2", logicWorld, false, 0, checkOverlaps);
+  auto sideReflectorPV3 = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, -yOffset, 0), SideReflectorLV3, "SideReflector3", logicWorld, false, 0, checkOverlaps);
+  auto topReflectorPV = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, 0, zOffset), TopReflectorLV, "TopReflector", logicWorld, false, 0, checkOverlaps);
+  auto bottomReflectorPV = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, 0, -zOffset), BottomReflectorLV, "BottomReflector", logicWorld, false, 0, checkOverlaps);
+  auto siPMPV = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, SiPMoffset, siPMFaceOffset), SiPMLV, "SiPM", logicWorld, false, 0, checkOverlaps);
+  auto opticalGreasePV = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, greaseOffset, siPMFaceOffset), opticalGreaseLV, "OpticalGrease", logicWorld, false, 0, checkOverlaps);
   auto ESRPV = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, ESROffset, 0), ESRLV, "ESRFilm", logicWorld, false, 0, checkOverlaps);
-  auto SiPMWindowPV = new G4PVPlacement(nullptr, G4ThreeVector(0, windowOffset, 0.5 * mm), windowLV, "SiPMWindowPV", logicWorld, false, 0, checkOverlaps);
+  auto SiPMWindowPV = new G4PVPlacement(nullptr, scintPos + G4ThreeVector(0, windowOffset, siPMFaceOffset), windowLV, "SiPMWindowPV", logicWorld, false, 0, checkOverlaps);
   G4cout << "reflector and SiPM PVs placed" << G4endl;
 
   //auto claddingPV = new G4PVPlacement(nullptr, scintPos, claddingLV, "Cladding", logicWorld, false, 0, checkOverlaps);
@@ -622,30 +742,6 @@ for (const auto& point : absorptionData)
   new G4LogicalBorderSurface("ESRSurface", scintillatorPV, ESRPV, ESRSurface);
   G4cout << "reflector and SiPM logical border surfaces placed" << G4endl;
 
-
-
-/* G4LogicalVolume * marinelliLV = new G4LogicalVolume(
-  marinelliSolid, // its solid
-  KCl,   // its material
-  "marinelli"     // name
-) ; */
-
-/* G4ThreeVector marinelliPos = G4ThreeVector(0*cm, 0*cm, -0.2*cm);
-new G4PVPlacement(0,                       //no rotation
-  marinelliPos,                    //at position
-  marinelliLV,             //its logical volume
-  "marinelli",                //its name
-  logicWorld,                //its mother  volume
-  false,                   //no boolean operation
-  0,                       //copy number
-  checkOverlaps);          //overlaps checking */
-
-//G4cout << "Mass = "
-//       << marinelliLV->GetMass(true,true)/g
-//       << " g" << G4endl;
-
-  // Set scint as scoring volume
-  //
   fScoringVolume = scintLV;
 
   //

@@ -31,10 +31,12 @@
 #define DetectorConstruction_h 1
 
 #include "G4VUserDetectorConstruction.hh"
+#include "G4ThreeVector.hh"
 #include "globals.hh"
 
 class G4VPhysicalVolume;
 class G4LogicalVolume;
+class DetectorConstructionMessenger;
 
 /// Detector construction class to define materials and geometry.
 
@@ -48,11 +50,38 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     
     G4LogicalVolume* GetScoringVolume() const { return fScoringVolume; }
 
-  protected:
-    G4LogicalVolume*  fScoringVolume;
-};
+    void SetCrystalDimensions(const G4ThreeVector& dimensions);
+    void SetCrystalPosition(const G4ThreeVector& position);
 
-//....oooOO0OOooo........oooOO0OOooo........oooOO0OOooo........oooOO0OOooo......
+    void SetSiPMSide(G4double side);
+    void SetSiPMThickness(G4double thickness);
+    void SetSiPMPackageSide(G4double side);
+    void SetSiPMFaceOffset(G4double offset);
+
+    void SetReflectorThickness(G4double thickness);
+
+  private:
+    struct DetectorConfig
+    {
+        G4double scintWidth;
+        G4double scintHeight;
+        G4double scintLength;
+
+        G4ThreeVector scintPosition;
+
+        G4double SiPMSide;
+        G4double SiPMThickness;
+        G4double SiPMPackageSide;
+        G4double SiPMFaceOffset;
+
+        G4double reflectorThickness;
+    };
+
+    DetectorConfig fDetectorConfig;
+
+    G4LogicalVolume* fScoringVolume;
+    DetectorConstructionMessenger* fMessenger;
+};
 
 #endif
 

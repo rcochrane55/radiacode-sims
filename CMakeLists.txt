@@ -36,6 +36,7 @@ file(GLOB headers ${PROJECT_SOURCE_DIR}/include/*.hh)
 #
 add_executable(marinelli marinelli.cc ${sources} ${headers})
 target_link_libraries(marinelli ${Geant4_LIBRARIES})
+set_target_properties(marinelli PROPERTIES OUTPUT_NAME "OpticalMap")
 
 #----------------------------------------------------------------------------
 # Copy all scripts to the build directory, i.e. the directory in which we
@@ -46,7 +47,6 @@ set(marinelli_FILES
   init_vis.mac
   vis.mac
   make_emissions_dat.py
-  optical_map.mac
   absorption_length_data.csv
   emission_spectrum_data.csv
   create_macro.py
