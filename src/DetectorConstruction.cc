@@ -459,6 +459,46 @@ void DetectorConstruction::DefineMaterials()
     }
 }
 
+G4Material* DetectorConstruction::ResolveSourceMaterial() const
+{
+    G4String name = fSourceConfig.materialName;
+    if (name == "Auto")
+        name = (fSourceConfig.geometry == SourceGeometry::Disk) ? "Euxenite" : "KCl";
+
+    auto* mat = G4Material::GetMaterial(name, false);
+    if (name == "Silicone")
+    {
+        const auto rho = fSourceConfig.siliconeDensity;
+        if (!(rho > 0.) || (mat && mat->GetDensity() != rho))
+        {
+            G4Exception("DetectorConstruction::ResolveSourceMaterial",
+                        "SourceDensity", FatalException,
+                        "Set a positive /geometry/source/siliconeDensity before initialization. "
+                        "Use a fresh process to change an existing Silicone density.");
+            return nullptr;
+        }
+        if (!mat)
+        {
+            // Unfilled PDMS approximation, repeat unit [SiO(CH3)2].
+            auto* nist = G4NistManager::Instance();
+            mat = new G4Material("Silicone", rho, 4, kStateSolid);
+            mat->AddElement(nist->FindOrBuildElement("Si"), 1);
+            mat->AddElement(nist->FindOrBuildElement("O"), 1);
+            mat->AddElement(nist->FindOrBuildElement("C"), 2);
+            mat->AddElement(nist->FindOrBuildElement("H"), 6);
+        }
+    }
+    if (!mat)
+    {
+        G4Exception("DetectorConstruction::ResolveSourceMaterial",
+                    "SourceMaterial", FatalException, "Unknown source material.");
+        return nullptr;
+    }
+    G4cout << "Source material: " << mat->GetName()
+           << ", density: " << mat->GetDensity() / (g/cm3) << " g/cm3" << G4endl;
+    return mat;
+}
+
 void DetectorConstruction::ConstructSource(
     G4LogicalVolume* logicWorld,
     G4bool checkOverlaps)
@@ -490,7 +530,7 @@ void DetectorConstruction::ConstructMarinelliSource(
     G4LogicalVolume* logicWorld,
     G4bool checkOverlaps)
 {
-    G4Material* KCl = G4Material::GetMaterial("KCl");
+    auto* material = ResolveSourceMaterial();
 
     G4cout << "Loading Marinelli STL: "
           << fSourceConfig.marinelliMeshFile
@@ -507,7 +547,7 @@ void DetectorConstruction::ConstructMarinelliSource(
 
     auto marinelliLV = new G4LogicalVolume(
         solid,
-        KCl,
+        material,
         "marinelliLV"
     );
 
@@ -559,7 +599,7 @@ void DetectorConstruction::ConstructCustomMarinelliSource(
                   return;
     }
     // source material
-    G4Material* material = G4Material::GetMaterial("KCl");
+    auto* material = ResolveSourceMaterial();
 
     //outer cylinder 
     auto outerCylinder = new G4Tubs(
@@ -661,8 +701,7 @@ void DetectorConstruction::ConstructDiskSource(
     G4LogicalVolume* logicWorld,
     G4bool checkOverlaps)
 {
-    G4Material* euxenite =
-        G4Material::GetMaterial("Euxenite");
+    auto* material = ResolveSourceMaterial();
 
 
     // Construct the disk.
@@ -678,7 +717,7 @@ void DetectorConstruction::ConstructDiskSource(
 
     auto mineralLV = new G4LogicalVolume(
         mineralSolid,
-        euxenite,
+        material,
         "mineralLV"
     );
 

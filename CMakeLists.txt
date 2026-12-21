@@ -58,6 +58,9 @@ set(marinelli_SCRIPTS
   RC110_customMarinelli.mac
   run_RC110_customMarinelli.mac
   optical_response_map_RC110.csv
+  template_generator.py
+  CRM_gamma_lines.csv
+  full_spectrum_analysis.py
   )
 
 foreach(_script ${marinelli_SCRIPTS})

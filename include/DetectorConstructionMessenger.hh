@@ -53,6 +53,8 @@ private:
 
     //source commands
     G4UIcmdWithAString* fSourceTypeCmd;
+    G4UIcmdWithAString* fSourceMaterialCmd;
+    G4UIcmdWithADoubleAndUnit* fSiliconeDensityCmd;
     G4UIcmdWithAString* fMarinelliMeshFileCmd;
     
     G4UIcmdWith3VectorAndUnit* fMarinelliPositionCmd;

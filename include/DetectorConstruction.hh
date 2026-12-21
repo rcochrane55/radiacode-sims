@@ -36,6 +36,7 @@
 
 class G4VPhysicalVolume;
 class G4LogicalVolume;
+class G4Material;
 class DetectorConstructionMessenger;
 
 // two types of source geometries
@@ -92,6 +93,8 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     void SetDiskRotation(const G4ThreeVector& rotation);
 
     void SetSourceType(SourceGeometry geometry);
+    void SetSourceMaterial(const G4String& name) { fSourceConfig.materialName = name; }
+    void SetSiliconeDensity(G4double rho) { fSourceConfig.siliconeDensity = rho; }
 
   private:
     // params describing detector
@@ -113,6 +116,8 @@ class DetectorConstruction : public G4VUserDetectorConstruction
     struct SourceConfig
     {
       SourceGeometry geometry;
+      G4String materialName = "Auto";
+      G4double siliconeDensity = 0.;
 
       G4String marinelliMeshFile;
       G4ThreeVector marinelliPosition;
@@ -137,6 +142,7 @@ class DetectorConstruction : public G4VUserDetectorConstruction
 
     //material construction
     void DefineMaterials();
+    G4Material* ResolveSourceMaterial() const;
 
     //geometry construction
     void ConstructDetector(

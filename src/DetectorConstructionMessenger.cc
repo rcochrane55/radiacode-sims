@@ -100,6 +100,19 @@ DetectorConstructionMessenger::DetectorConstructionMessenger(DetectorConstructio
     fSourceTypeCmd->SetCandidates("Marinelli Disk CustomMarinelli");
     fSourceTypeCmd->AvailableForStates(G4State_PreInit);
 
+    fSourceMaterialCmd = new G4UIcmdWithAString("/geometry/source/material", this);
+    fSourceMaterialCmd->SetGuidance("Auto uses Euxenite for Disk and KCl for both Marinelli geometries.");
+    fSourceMaterialCmd->SetParameterName("material", false);
+    fSourceMaterialCmd->SetCandidates("Auto KCl Euxenite Silicone");
+    fSourceMaterialCmd->AvailableForStates(G4State_PreInit);
+
+    fSiliconeDensityCmd = new G4UIcmdWithADoubleAndUnit("/geometry/source/siliconeDensity", this);
+    fSiliconeDensityCmd->SetGuidance("Bulk density of the cured silicone source.");
+    fSiliconeDensityCmd->SetParameterName("rho", false);
+    fSiliconeDensityCmd->SetDefaultUnit("g/cm3");
+    fSiliconeDensityCmd->SetRange("rho > 0.");
+    fSiliconeDensityCmd->AvailableForStates(G4State_PreInit);
+
     //marinelli commands
     fMarinelliMeshFileCmd = new G4UIcmdWithAString("/geometry/source/marinelli/meshfile", this);
     fMarinelliMeshFileCmd->SetGuidance("Set the STL mesh file for the Marinelli source. Must be ASCII STL format.");
@@ -199,6 +212,8 @@ DetectorConstructionMessenger::DetectorConstructionMessenger(DetectorConstructio
     delete fCladdingThicknessCmd;
 
     delete fSourceTypeCmd;
+    delete fSourceMaterialCmd;
+    delete fSiliconeDensityCmd;
 
     delete fMarinelliMeshFileCmd;
     delete fMarinelliPositionCmd;
@@ -287,6 +302,14 @@ void DetectorConstructionMessenger::SetNewValue(
     // Source commands
     // ------------------------------------------------
 
+    else if (command == fSourceMaterialCmd)
+    {
+        fDetector->SetSourceMaterial(newValue);
+    }
+    else if (command == fSiliconeDensityCmd)
+    {
+        fDetector->SetSiliconeDensity(fSiliconeDensityCmd->GetNewDoubleValue(newValue));
+    }
     else if (command == fSourceTypeCmd)
     {
         if (newValue == "Marinelli")

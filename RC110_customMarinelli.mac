@@ -1,6 +1,8 @@
 #source geometry
 
 /geometry/source/type CustomMarinelli
+/geometry/source/material Silicone
+/geometry/source/siliconeDensity 0.98 g/cm3
 
 /geometry/source/customMarinelli/outerDiameter 110 mm
 /geometry/source/customMarinelli/outerHeight 84 mm
@@ -9,7 +11,7 @@
 /geometry/source/customMarinelli/innerHeight 68 mm
 
 /geometry/source/customMarinelli/position 0 -9.5 16.70 mm
-/geometry/source/customMarinelli//rotation 39 0 0 deg
+/geometry/source/customMarinelli/rotation 39 0 0 deg
 
 #RC110 detector geometry
 
